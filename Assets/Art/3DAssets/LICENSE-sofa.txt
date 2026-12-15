@@ -1,0 +1,8 @@
+Sofa (sofa-pets.glb)
+Source: https://3dassets.dev/assets/pets-and-companions-hd-sofa-dbffce73
+Original set: Pets and Companions HD
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+
+The model is recolored in Unity (cream fabric + warm brown wood/accent)
+for the Hakoniwa room.

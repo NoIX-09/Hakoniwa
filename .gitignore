@@ -1,0 +1,61 @@
+# ---------------------------------------------------------------------------
+# 用户自备角色模型：版权原因不提交
+# 用法：把 .glb/.gltf/.vrm 放进 Assets/StreamingAssets/Models，
+# 或把 Unity 里导入好的 prefab 放进 Assets/Resources/Models。
+# ---------------------------------------------------------------------------
+Assets/Resources/Models/*
+!Assets/Resources/Models/README.txt
+Assets/StreamingAssets/Models/*
+!Assets/StreamingAssets/Models/README.txt
+Assets/Models/
+Models/
+
+# 音频文件不随仓库分发（BGM/提示音改为运行时程序化生成）
+Assets/Audio/*
+!Assets/Audio/README.txt
+
+# 本地开发脚本、截图与参考图（不进入仓库）
+AgentScripts/
+
+# ---------------------------------------------------------------------------
+# Unity 生成目录
+# ---------------------------------------------------------------------------
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# IDE / 自动生成的工程文件
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 构建产物
+*.apk
+*.aab
+*.unitypackage
+*.app
+

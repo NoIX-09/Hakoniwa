@@ -1,0 +1,8 @@
+TV Unit (tv-unit-warm.glb)
+Source: https://3dassets.dev/assets/cozy-home-interiors-tv-unit-f9dd536d
+Floor Lamp (floor-lamp-warm.glb)
+Source: https://3dassets.dev/assets/cozy-home-interiors-floor-lamp-3c464081
+Original set: Cozy Home Interiors
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+Locally recolored to warm wood / milk-tea tones for Hakoniwa.

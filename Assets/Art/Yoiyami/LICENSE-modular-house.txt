@@ -1,0 +1,20 @@
+Modular Japanese House 60 (組み立てる和風建築60)
+Creator: イケハヤ / ikehaya (宵闇素材庫 / Yoiyami Asset Vault)
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no credit required.
+
+Models used:
+- yh_floor      https://vibe.co.jp/yoiyami/a/yh_floor/
+- yh_floor_half https://vibe.co.jp/yoiyami/a/yh_floor_half/
+- yh_wall       https://vibe.co.jp/yoiyami/a/yh_wall/
+- yh_wall_half  https://vibe.co.jp/yoiyami/a/yh_wall_half/
+- yh_wall_corner https://vibe.co.jp/yoiyami/a/yh_wall_corner/
+- yh_window     https://vibe.co.jp/yoiyami/a/yh_window/
+- yh_railing    https://vibe.co.jp/yoiyami/a/yh_railing/
+- yh_post       https://vibe.co.jp/yoiyami/a/yh_post/
+
+The wall atlas is locally recolored with a paper texture for Hakoniwa.
+- yh_door_frame https://vibe.co.jp/yoiyami/a/yh_door_frame/
+- yh_shoji      https://vibe.co.jp/yoiyami/a/yh_shoji/
+- k_kr_ten_kumo_zabuton https://vibe.co.jp/yoiyami/a/k_kr_ten_kumo_zabuton/
+- yh_shoe_cabinet https://vibe.co.jp/yoiyami/a/yh_shoe_cabinet/

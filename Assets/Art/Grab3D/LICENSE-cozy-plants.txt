@@ -1,0 +1,15 @@
+Grab3D Cozy Nature / Cozy Plants Kit
+Source: https://grab3d.com/
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+
+Models:
+- Dandelion        https://grab3d.com/models/nature/dandelion/         -> dandelion.glb
+- Lavender Bush    https://grab3d.com/models/nature/lavender-bush/     -> lavender-bush.glb
+- Grass Clump      https://grab3d.com/models/nature/grass-clump/       -> grass-clump.glb
+- Daisy Patch      https://grab3d.com/models/nature/daisy-patch/       -> daisy-patch.glb
+- Clover Patch     https://grab3d.com/models/nature/clover-patch/      -> clover-patch.glb
+- Moss Patch       https://grab3d.com/models/nature/moss-patch/        -> moss-patch.glb
+- Fern             https://grab3d.com/models/nature/fern/              -> fern.glb
+
+Each .glb file also embeds the original CC0 metadata (source: grab3d.com) in its glTF extras.

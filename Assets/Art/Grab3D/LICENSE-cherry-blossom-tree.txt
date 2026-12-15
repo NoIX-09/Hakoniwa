@@ -1,0 +1,6 @@
+Cherry Blossom Tree
+Source: https://grab3d.com/models/nature/cherry-blossom-tree/
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+
+注：树冠在原始模型基础上烘焙叠加为 5 层错角树冠（单一网格、单一材质、整体虚化），仅调整几何与法线。

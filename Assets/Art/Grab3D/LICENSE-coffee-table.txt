@@ -1,0 +1,8 @@
+Coffee Table (coffee-table-square.glb)
+Source: https://grab3d.com/models/furniture/coffee-table/
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+
+Local edit: the mint lower shelf was removed and the footprint was squared
+(1.10 x 0.60 m -> 1.10 x 1.10 m) for the Hakoniwa room. The original mesh and
+2K PBR textures are otherwise unchanged.

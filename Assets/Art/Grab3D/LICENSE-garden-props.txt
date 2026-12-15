@@ -1,0 +1,20 @@
+Grab3D Cozy Home / Garden Props
+Source: https://grab3d.com/
+Models: clouds, rug, pouf, bean-bag-chair, duck-pond, clover-patch,
+        reed, cattail, platform-stone-block, stepping-stones, wooden-fence
+License: CC0 1.0 Universal (public domain)
+Free for personal and commercial use, no attribution required.
+
+Each .glb file also embeds the original CC0 metadata (source: grab3d.com)
+in its glTF extras.
+
+Curtains (curtains-milktea.glb)
+Source: https://grab3d.com/models/furniture/curtains/
+License: CC0 1.0 Universal (public domain)
+Locally recolored to a solid milk-tea fabric.
+Curtains (curtains-apricot.glb): same CC0 source, recolored to apricot milk tea.
+
+Cloud Platform (cloud-platform.glb)
+Source: https://grab3d.com/models/nature/cloud-platform/
+License: CC0 1.0 Universal (public domain)
+Used as the floating island base; no green terrain generated.

@@ -1,0 +1,5 @@
+Sky HDRI from Poly Haven (https://polyhaven.com/hdris) — License: CC0 1.0 Universal (public domain).
+Free for personal and commercial use, no attribution required.
+
+- SunsetSky.hdr: qwantani_sunset_puresky — https://polyhaven.com/a/qwantani_sunset_puresky
+  (亮阶段 / 晚霞天空)
