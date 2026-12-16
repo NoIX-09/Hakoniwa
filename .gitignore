@@ -53,6 +53,12 @@ AgentScripts/
 .DS_Store
 Thumbs.db
 
+# Unity 自动生成的测试/构建临时文件
+Assets/Resources/PerformanceTestRun*.json*
+
+# 根目录本地发布压缩包（例如带自备模型的 WebGL 部署包）
+/*.zip
+
 # 构建产物
 *.apk
 *.aab

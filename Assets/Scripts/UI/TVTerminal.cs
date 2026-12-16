@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using GLTFast;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
@@ -1649,9 +1650,64 @@ public class TVTerminal : MonoBehaviour
             }
         }
         if (chosen == null && entries.Count == 1) chosen = entries[0];
+        if (chosen == null && Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            StartCoroutine(TryAutoLoadWebModelRoutine());
+            return;
+        }
         if (chosen == null) return;
         Debug.Log("[IslandPanel] 自动载入角色模型：" + chosen.displayName);
         LoadModelEntry(chosen);
+    }
+
+    /// <summary>WebGL 无法扫描本地目录，尝试从部署目录 StreamingAssets/Models/PlayerAvatar.glb 载入。</summary>
+    private IEnumerator TryAutoLoadWebModelRoutine()
+    {
+        if (modelSlot == null) yield break;
+        string baseUrl = Application.streamingAssetsPath.TrimEnd('/');
+        string url = baseUrl + "/Models/PlayerAvatar.glb";
+        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        {
+            yield return request.SendWebRequest();
+            if (request.result != UnityWebRequest.Result.Success || request.downloadHandler == null)
+            {
+                yield break;
+            }
+            byte[] data = request.downloadHandler.data;
+            if (data == null || data.Length < 12)
+            {
+                yield break;
+            }
+
+            Debug.Log("[IslandPanel] 自动载入 Web 角色模型：PlayerAvatar");
+            loadingModel = true;
+            GltfImport gltf = new GltfImport();
+            var loadTask = gltf.Load(data);
+            while (!loadTask.IsCompleted) yield return null;
+            bool loaded = loadTask.IsCompleted && !loadTask.IsFaulted && loadTask.Result;
+            if (!loaded)
+            {
+                gltf.Dispose();
+                loadingModel = false;
+                yield break;
+            }
+
+            GameObject modelRoot = new GameObject("PlayerAvatar");
+            var instTask = gltf.InstantiateMainSceneAsync(modelRoot.transform);
+            while (!instTask.IsCompleted) yield return null;
+            bool instantiated = instTask.IsCompleted && !instTask.IsFaulted && instTask.Result;
+            if (!instantiated)
+            {
+                Destroy(modelRoot);
+                gltf.Dispose();
+                loadingModel = false;
+                yield break;
+            }
+
+            modelSlot.SetUserModel(modelRoot, gltf);
+            loadingModel = false;
+            RefreshModelStatus();
+        }
     }
 
     private List<ModelEntry> CollectModelEntries()
