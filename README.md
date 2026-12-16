@@ -133,4 +133,4 @@ Hakoniwa/
 - 完整第三方素材来源、作者、许可证与本地修改说明见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。
 - 第三方素材许可原文保存在各自目录的 `LICENSE-*.txt` / `OFL.txt` 中；其中日式玻璃风铃为 **CC-BY 4.0**，需要保留作者署名（ferofluid / Sketchfab）。
 - 声音与角色模型：音频由运行时程序化生成，仓库不分发；角色模型由用户自备并仅存于本机，需自行确认模型授权。
-- 除上述第三方素材外，本项目代码与原创内容的版权归作者所有，未额外声明开源许可证；如需开源授权请以仓库实际附带的 LICENSE 文件为准。
+- 除上述第三方素材外，本项目原创代码与原创内容采用 **[MIT License](LICENSE)**；第三方素材仍遵循各自许可证（见 `THIRD_PARTY_NOTICES.md`）。
