@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 相机取景器 HUD：时间、日期、天气。
 /// 时间由 DayNightController 提供（可被演示模式固定），天气由 RainController 驱动；
-/// 温度在接入真实天气 API 之前先使用展示值。
+/// 温度优先使用 WeatherService 的实时 / 缓存数据，离线时回退到展示值。
 /// </summary>
 public class CameraHudController : MonoBehaviour
 {

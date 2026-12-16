@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 #endif
 
 /// <summary>
-/// 箱庭统一面板（浅色极简风格，运行时构建 uGUI）。
+/// HAKONIWA 云上箱庭统一面板（浅色极简风格，运行时构建 uGUI）。
 /// 实体电视屏幕负责显示“今日频道”画面；点击电视或 HUD 按钮打开同一套面板：
 /// 首页 / 模型 / 动作 / 音乐 / 图库 / 关于 / 设置。
 /// 个人单机版：无登录与数据库；音乐 / 环境音 / 动作 / 画质 / 模型选择与姿态等设置
@@ -35,13 +35,14 @@ public class TVTerminal : MonoBehaviour
     // ------------------------------------------------------------------
 
     private const int PageHome = 0;
-    private const int PageModel = 1;
-    private const int PageAction = 2;
-    private const int PageMusic = 3;
-    private const int PageGallery = 4;
-    private const int PageAbout = 5;
-    private const int PageSettings = 6;
-    private const int PageCount = 7;
+    private const int PageWeather = 1;
+    private const int PageModel = 2;
+    private const int PageAction = 3;
+    private const int PageMusic = 4;
+    private const int PageGallery = 5;
+    private const int PageAbout = 6;
+    private const int PageSettings = 7;
+    private const int PageCount = 8;
 
     private const int GlyphTv = 0xE333;
     private const int GlyphClose = 0xE5CD;
@@ -75,12 +76,14 @@ public class TVTerminal : MonoBehaviour
     private const int GlyphCheck = 0xE5CA;
     private const int GlyphSettings = 0xE8B8;
 
-    private static readonly string[] NavLabels = { "首页", "模型", "动作", "音乐", "图库", "关于", "设置" };
-    private static readonly int[] NavGlyphs = { GlyphHome, GlyphPerson, GlyphAction, GlyphMusic, GlyphCamera, GlyphProfile, GlyphSettings };
+    private static readonly string[] NavLabels = { "首页", "天气", "模型", "动作", "音乐", "图库", "关于", "设置" };
+    private static readonly int[] NavGlyphs = { GlyphHome, GlyphSun, GlyphPerson, GlyphAction, GlyphMusic, GlyphCamera, GlyphProfile, GlyphSettings };
+    private static readonly string[] WeatherDemoLabels = { "晴", "细雨", "雪", "多云", "雾" };
 
     private const string ModelSelectedPrefKey = "Hakoniwa.Model.Selected";
     private const string RepoUrl = "https://github.com/NoIX-09/Hakoniwa";
     private const string BlogUrl = "https://noix09.com/zh-CN/blog/hakoniwa/";
+    private const string WorksUrl = "https://noix09.com/zh-CN/works/hakoniwa/";
 
     private static readonly WeatherKind[] WeatherCycle =
     {
@@ -214,10 +217,31 @@ public class TVTerminal : MonoBehaviour
     private Text musicMuteLabel;
     private Slider musicSlider;
     private Slider ambientSlider;
+    private Text musicPlaylistSummary;
+    private readonly Button[] playModeButtons = new Button[4];
+    private readonly Text[] playModeLabels = new Text[4];
     private bool suppressSlider;
     private Transform musicListContent;
     private readonly List<GameObject> musicRows = new List<GameObject>();
     private readonly List<Image> musicRowImages = new List<Image>();
+
+    // 天气与时间
+    private Text weatherCityTitle;
+    private Text weatherCoordText;
+    private Text weatherConditionText;
+    private Text weatherTempText;
+    private Text weatherSourceText;
+    private Text weatherStatusText;
+    private Text weatherTimeText;
+    private Text weatherModeDesc;
+    private readonly Button[] timeModeButtons = new Button[3];
+    private readonly Text[] timeModeLabels = new Text[3];
+    private readonly Button[] weatherDemoButtons = new Button[5];
+    private readonly Text[] weatherDemoLabels = new Text[5];
+    private Button weatherLiveButton;
+    private Text weatherLiveLabel;
+    private readonly List<Image> cityRowImages = new List<Image>();
+    private readonly List<Text> cityRowNames = new List<Text>();
 
     // 设置
     private readonly Button[,] qualityButtons = new Button[3, 3];
@@ -305,6 +329,7 @@ public class TVTerminal : MonoBehaviour
         hudCanvas = GameObject.Find("Canvas");
         SubscribeAudio();
         BuildPhysicalScreen();
+        SetupHudQuitButton();
         RefreshAmbientScreen();
         TryAutoLoadModel();
         VisualQualityController.Changed += OnVisualQualityChanged;
@@ -352,11 +377,96 @@ public class TVTerminal : MonoBehaviour
 
     public void Open() { OpenPage(PageHome); }
     public void OpenHome() { OpenPage(PageHome); }
+    public void OpenWeather() { OpenPage(PageWeather); }
     public void OpenModels() { OpenPage(PageModel); }
     public void OpenActions() { OpenPage(PageAction); }
     public void OpenMusic() { OpenPage(PageMusic); }
     public void OpenGallery() { OpenPage(PageGallery); }
     public void OpenSettings() { OpenPage(PageSettings); }
+
+    /// <summary>退出游戏（编辑器内则停止播放模式）。</summary>
+    public void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    /// <summary>在 HUD 右上角首页键右侧放置退出按钮，并把原有顶部按钮整体左移让位。</summary>
+    private void SetupHudQuitButton()
+    {
+#if UNITY_WEBGL
+        // 网页版无法关闭标签页，不显示退出按钮。
+        if (Application.isEditor) return;
+        return;
+#else
+        Transform back = null;
+        GameObject hud = hudCanvas != null ? hudCanvas : GameObject.Find("Canvas");
+        if (hud != null)
+        {
+            Transform found = hud.transform.Find("BackButton");
+            if (found != null) back = found;
+        }
+        if (back == null || back.parent == null || back.parent.Find("QuitButton") != null) return;
+
+        string[] shiftNames = { "BackButton", "ViewButton", "ActionButton", "ModelButton", "MusicButton", "GalleryButton" };
+        for (int i = 0; i < shiftNames.Length; i++)
+        {
+            Transform t = back.parent.Find(shiftNames[i]);
+            if (t == null) continue;
+            RectTransform rt = t as RectTransform;
+            if (rt != null) rt.anchoredPosition += new Vector2(-48f, 0f);
+        }
+
+        GameObject go = new GameObject("QuitButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(back.parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = new Vector2(-24f, -16f);
+        rect.sizeDelta = new Vector2(40f, 40f);
+
+        Image image = go.GetComponent<Image>();
+        image.sprite = glassCircleSprite;
+        image.type = Image.Type.Simple;
+        image.color = Color.white;
+        image.raycastTarget = true;
+
+        Shadow shadow = go.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.22f);
+        shadow.effectDistance = new Vector2(0f, -4f);
+
+        Button button = go.GetComponent<Button>();
+        button.targetGraphic = image;
+        ColorBlock colors = button.colors;
+        colors.normalColor = new Color(0.94f, 0.94f, 0.94f, 1f);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color(0.76f, 0.8f, 0.86f, 1f);
+        button.colors = colors;
+        button.onClick.AddListener(QuitGame);
+        if (AudioManager.Instance != null) AudioManager.Instance.RegisterButtonClick(button);
+
+        GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Text), typeof(IconGlyph));
+        iconGo.transform.SetParent(go.transform, false);
+        Text icon = iconGo.GetComponent<Text>();
+        icon.font = glyphFont != null ? glyphFont : chineseFont;
+        icon.fontSize = 18;
+        icon.alignment = TextAnchor.MiddleCenter;
+        icon.color = new Color(1f, 1f, 1f, 0.94f);
+        icon.text = char.ConvertFromUtf32(0xE8AC);
+        icon.raycastTarget = false;
+        icon.horizontalOverflow = HorizontalWrapMode.Overflow;
+        icon.verticalOverflow = VerticalWrapMode.Overflow;
+        RectTransform iconRect = iconGo.GetComponent<RectTransform>();
+        iconRect.anchorMin = Vector2.zero;
+        iconRect.anchorMax = Vector2.one;
+        iconRect.offsetMin = Vector2.zero;
+        iconRect.offsetMax = Vector2.zero;
+#endif
+    }
 
     /// <summary>电视本体功能：开关电视，不再承担面板。</summary>
     public void ToggleTvPower()
@@ -429,6 +539,7 @@ public class TVTerminal : MonoBehaviour
         switch (page)
         {
             case PageHome: RefreshHome(); break;
+            case PageWeather: RefreshWeatherPage(); break;
             case PageModel: RefreshModelList(); break;
             case PageAction: RefreshActions(); break;
             case PageMusic: RefreshMusic(); break;
@@ -491,6 +602,7 @@ public class TVTerminal : MonoBehaviour
         {
             pageRefreshTimer = 1f;
             if (currentPage == PageHome) RefreshHome();
+            else if (currentPage == PageWeather) RefreshWeatherPage();
             else if (currentPage == PageAction) RefreshActions();
         }
 
@@ -817,6 +929,7 @@ public class TVTerminal : MonoBehaviour
             new Vector2(250f, -70f), new Vector2(1038f, 664f));
 
         pages[PageHome] = BuildHomePage(content);
+        pages[PageWeather] = BuildWeatherPage(content);
         pages[PageModel] = BuildModelPage(content);
         pages[PageAction] = BuildActionPage(content);
         pages[PageMusic] = BuildMusicPage(content);
@@ -872,15 +985,18 @@ public class TVTerminal : MonoBehaviour
         camData.antialiasing = AntialiasingMode.None;
 
         Shader shader = Shader.Find("Hakoniwa/FrostedGlass");
-        if (shader != null)
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+        // 构建后材质着色器可能被裁剪，最后退回始终内置的 UI 着色器，保证面板仍能打开。
+        if (shader == null) shader = Shader.Find("UI/Default");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        glassMaterial = shader != null ? new Material(shader) : null;
+        if (glassMaterial != null)
         {
-            glassMaterial = new Material(shader);
             glassMaterial.name = "FrostedGlassRuntime";
-        }
-        else
-        {
-            glassMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            glassMaterial.color = new Color(0.96f, 0.955f, 0.94f, 1f);
+            if (shader.name != "Hakoniwa/FrostedGlass")
+            {
+                glassMaterial.color = new Color(0.96f, 0.955f, 0.94f, 1f);
+            }
         }
 
         if (panelRect != null)
@@ -1119,7 +1235,7 @@ public class TVTerminal : MonoBehaviour
     {
         RectTransform page = PageRoot(content, "HomePage");
 
-        homeGreeting = Label(page, "Greeting", "下午好，欢迎回到箱庭", 28, CInk,
+        homeGreeting = Label(page, "Greeting", "下午好，欢迎回到 HAKONIWA 云上箱庭", 28, CInk,
             TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(700f, 40f), true);
         homeSub = Label(page, "Sub", "", 13, CSub, TextAnchor.MiddleLeft,
             new Vector2(2f, -40f), new Vector2(760f, 22f));
@@ -1181,7 +1297,7 @@ public class TVTerminal : MonoBehaviour
         if (homeGreeting == null) return;
         DayNightController dayNight = FindFirstObjectByType<DayNightController>();
         DateTime now = dayNight != null ? dayNight.DisplayDateTime : DateTime.Now;
-        homeGreeting.text = GreetingForHour(now.Hour) + "，欢迎回到箱庭";
+        homeGreeting.text = GreetingForHour(now.Hour) + "，欢迎回到 HAKONIWA 云上箱庭";
         homeSub.text = now.ToString("yyyy年M月d日 · dddd", new System.Globalization.CultureInfo("zh-CN"));
         homeClock.text = now.ToString("HH:mm");
         homeDate.text = now.ToString("M月d日 · dddd", new System.Globalization.CultureInfo("zh-CN"));
@@ -1196,7 +1312,7 @@ public class TVTerminal : MonoBehaviour
         RainController rain = FindFirstObjectByType<RainController>();
         if (rain != null && rain.IsManualOverride) homeWeatherSub.text = "手动演示天气";
         else if (service != null && service.HasData)
-            homeWeatherSub.text = (service.IsLive ? "实时 · " : "缓存 · ") + service.SourceLabel;
+            homeWeatherSub.text = service.CityName + " · " + (service.IsLive ? "实时 · " : "缓存 · ") + service.SourceLabel;
         else homeWeatherSub.text = "默认天气";
 
         AudioManager audio = audioManager != null ? audioManager : AudioManager.Instance;
@@ -1208,6 +1324,235 @@ public class TVTerminal : MonoBehaviour
         if (modelSlot == null) modelSlot = FindFirstObjectByType<CharacterModelSlot>();
         homeInfoModel.text = modelSlot != null && modelSlot.HasUserModel ? modelSlot.CurrentName : "无模型";
         homeInfoGallery.text = CountPhotos() + " 张";
+    }
+
+    // ------------------------------------------------------------------
+    // 天气与时间
+    // ------------------------------------------------------------------
+
+    private GameObject BuildWeatherPage(Transform content)
+    {
+        RectTransform page = PageRoot(content, "WeatherPage");
+        BuildPageHeading(page, "天气与时间", "选择城市获取实时天气；也可以切换时间与手动演示天气。");
+
+        RectTransform cityCard = Card(page, "CityCard", new Vector2(0f, -84f), new Vector2(378f, 540f));
+        Label(cityCard, "CityHeader", "城市", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(18f, -14f), new Vector2(200f, 20f));
+        Transform cityContent;
+        CreateLightScroll(cityCard, "CityScroll", new Vector2(8f, -40f), new Vector2(362f, 492f), out cityContent);
+        cityRowImages.Clear();
+        cityRowNames.Clear();
+        for (int i = 0; i < WeatherService.Cities.Length; i++)
+        {
+            int index = i;
+            GameObject row = new GameObject("CityRow", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            row.transform.SetParent(cityContent, false);
+            LayoutElement le = row.GetComponent<LayoutElement>();
+            le.preferredHeight = TVUiKit.ScaleValue(44f);
+            le.minHeight = TVUiKit.ScaleValue(44f);
+
+            Image image = row.GetComponent<Image>();
+            image.sprite = cardSprite;
+            image.type = Image.Type.Sliced;
+            image.color = new Color(1f, 1f, 1f, 0.001f);
+            image.raycastTarget = true;
+
+            Button button = row.GetComponent<Button>();
+            button.targetGraphic = image;
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.09f);
+            colors.pressedColor = new Color(1f, 1f, 1f, 0.15f);
+            colors.selectedColor = Color.white;
+            button.colors = colors;
+            button.onClick.AddListener(() => SelectWeatherCity(index));
+            if (AudioManager.Instance != null) AudioManager.Instance.RegisterButtonClick(button);
+
+            Label(row.transform, "Name", WeatherService.Cities[i].name, 15, CInk, TextAnchor.MiddleLeft,
+                new Vector2(16f, -11f), new Vector2(220f, 22f));
+            Text coordLabel = Label(row.transform, "Coord",
+                WeatherService.Cities[i].latitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "°  " +
+                WeatherService.Cities[i].longitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "°",
+                11, CFaint, TextAnchor.MiddleRight, new Vector2(196f, -13f), new Vector2(142f, 18f));
+            coordLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            cityRowImages.Add(image);
+            cityRowNames.Add(row.transform.Find("Name").GetComponent<Text>());
+        }
+
+        RectTransform nowCard = Card(page, "NowWeatherCard", new Vector2(404f, -84f), new Vector2(504f, 232f));
+        Label(nowCard, "NowHeader", "当前天气", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(20f, -14f), new Vector2(200f, 20f));
+        weatherCityTitle = Label(nowCard, "CityTitle", "上海", 24, CInk, TextAnchor.MiddleLeft,
+            new Vector2(20f, -38f), new Vector2(260f, 34f), true);
+        weatherCoordText = Label(nowCard, "CoordText", "", 11, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(20f, -76f), new Vector2(340f, 18f));
+        weatherCoordText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        LightButton(nowCard, "WeatherRefresh", "刷新", GlyphRefresh,
+            new Vector2(376f, -28f), new Vector2(108f, 38f), RefreshWeatherNow,
+            out _, out _, 14, 0, 16f);
+        Hairline(nowCard, new Vector2(20f, -102f), 464f);
+        weatherTempText = Label(nowCard, "Temp", "--°C", 38, CInk, TextAnchor.MiddleLeft,
+            new Vector2(20f, -112f), new Vector2(190f, 52f), true);
+        weatherTempText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        weatherConditionText = Label(nowCard, "Condition", "晴", 18, CInk, TextAnchor.MiddleLeft,
+            new Vector2(210f, -128f), new Vector2(270f, 28f), true);
+        weatherConditionText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        weatherSourceText = Label(nowCard, "Source", "", 12, CSub, TextAnchor.MiddleLeft,
+            new Vector2(20f, -168f), new Vector2(460f, 20f));
+        weatherStatusText = Label(nowCard, "Status", "", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(20f, -194f), new Vector2(460f, 20f));
+
+        RectTransform timeCard = Card(page, "TimeCard", new Vector2(404f, -332f), new Vector2(504f, 150f));
+        Label(timeCard, "TimeHeader", "时间", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(20f, -12f), new Vector2(120f, 20f));
+        weatherTimeText = Label(timeCard, "TimeValue", "--:--", 28, CInk, TextAnchor.MiddleLeft,
+            new Vector2(20f, -34f), new Vector2(150f, 36f), true);
+        weatherModeDesc = Label(timeCard, "TimeDesc", "", 12, CSub, TextAnchor.UpperLeft,
+            new Vector2(174f, -34f), new Vector2(310f, 48f));
+        for (int i = 0; i < 3; i++)
+        {
+            int mode = i;
+            timeModeButtons[i] = LightButton(timeCard, "TimeMode" + i,
+                i == 0 ? "自动" : (i == 1 ? "黄昏" : "夜"), 0,
+                new Vector2(20f + i * 118f, -94f), new Vector2(106f, 38f),
+                () => SetTimeModeFromPage(mode),
+                out timeModeLabels[i], out _, 14, 0, 0f);
+        }
+
+        RectTransform demoCard = Card(page, "WeatherDemoCard", new Vector2(404f, -498f), new Vector2(504f, 126f));
+        Label(demoCard, "DemoHeader", "天气演示", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(20f, -10f), new Vector2(200f, 20f));
+        for (int i = 0; i < WeatherCycle.Length; i++)
+        {
+            int index = i;
+            weatherDemoButtons[i] = LightButton(demoCard, "WeatherDemo" + i, WeatherDemoLabels[i], 0,
+                new Vector2(20f + i * 92f, -36f), new Vector2(84f, 34f),
+                () => SelectWeatherDemo(index),
+                out weatherDemoLabels[i], out _, 13, 0, 0f);
+        }
+        weatherLiveButton = LightButton(demoCard, "WeatherLive", "跟随实时", GlyphRefresh,
+            new Vector2(20f, -82f), new Vector2(140f, 32f), FollowLiveWeather,
+            out weatherLiveLabel, out _, 13, 0, 16f);
+        Label(demoCard, "DemoHint", "手动演示仅改变当前画面，不影响实时数据。", 11, CFaint,
+            TextAnchor.MiddleLeft, new Vector2(174f, -88f), new Vector2(310f, 20f));
+
+        return page.gameObject;
+    }
+
+    private WeatherService FindWeatherService()
+    {
+        WeatherService service = WeatherService.Instance;
+        if (service == null) service = FindFirstObjectByType<WeatherService>();
+        return service;
+    }
+
+    private void SelectWeatherCity(int index)
+    {
+        WeatherService service = FindWeatherService();
+        if (service != null) service.SetCity(index);
+        RefreshWeatherPage();
+    }
+
+    private void RefreshWeatherNow()
+    {
+        WeatherService service = FindWeatherService();
+        if (service != null) service.RefreshNow();
+        RefreshWeatherPage();
+    }
+
+    private void SetTimeModeFromPage(int mode)
+    {
+        DayNightController dayNight = FindFirstObjectByType<DayNightController>();
+        if (dayNight != null) dayNight.SetTimeMode((DayNightController.TimeMode)Mathf.Clamp(mode, 0, 2));
+        RefreshWeatherPage();
+    }
+
+    private void SelectWeatherDemo(int index)
+    {
+        RainController rain = FindFirstObjectByType<RainController>();
+        if (rain != null && index >= 0 && index < WeatherCycle.Length)
+        {
+            rain.SetWeather(WeatherCycle[index]);
+        }
+        RefreshWeatherPage();
+    }
+
+    private void FollowLiveWeather()
+    {
+        RainController rain = FindFirstObjectByType<RainController>();
+        if (rain != null)
+        {
+            rain.ClearManualOverride();
+            WeatherService service = FindWeatherService();
+            if (service != null && !service.HasData) service.RefreshNow();
+        }
+        RefreshWeatherPage();
+    }
+
+    private void RefreshWeatherPage()
+    {
+        if (weatherCityTitle == null) return;
+        WeatherService service = FindWeatherService();
+        DayNightController dayNight = FindFirstObjectByType<DayNightController>();
+        RainController rain = FindFirstObjectByType<RainController>();
+
+        int selectedCity = service != null ? service.CityIndex : 0;
+        for (int i = 0; i < cityRowImages.Count; i++)
+        {
+            bool selected = i == selectedCity;
+            if (cityRowImages[i] != null)
+            {
+                cityRowImages[i].color = selected
+                    ? new Color(0.78f, 0.56f, 0.40f, 0.20f)
+                    : new Color(1f, 1f, 1f, 0.001f);
+            }
+            if (i < cityRowNames.Count && cityRowNames[i] != null)
+            {
+                cityRowNames[i].color = selected ? CAccentDeep : CInk;
+                cityRowNames[i].fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
+            }
+        }
+
+        bool manual = rain != null && rain.IsManualOverride;
+        if (service != null)
+        {
+            weatherCityTitle.text = service.CityName;
+            weatherCoordText.text = "纬度 " + service.Latitude.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) +
+                " · 经度 " + service.Longitude.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            WeatherKind kind = manual ? rain.Weather : (service.HasData ? service.MappedWeather : WeatherKind.Clear);
+            weatherTempText.text = service.HasData ? service.TemperatureCelsius + "°C" : "--°C";
+            weatherConditionText.text = WeatherToken(kind) + (manual ? " · 手动演示" : "");
+            weatherSourceText.text = service.HasData && !string.IsNullOrEmpty(service.Timezone)
+                ? "数据来源：" + service.SourceLabel + "  ·  时区 " + service.Timezone
+                : "数据来源：Open-Meteo / MET Norway";
+            if (service.IsFetching) weatherStatusText.text = "正在获取实时天气…";
+            else if (service.IsLive) weatherStatusText.text = "实时天气已更新";
+            else if (service.HasData) weatherStatusText.text = "当前显示本机缓存";
+            else weatherStatusText.text = "暂未获取到天气，点击“刷新”重试";
+        }
+
+        if (dayNight != null)
+        {
+            weatherTimeText.text = dayNight.DisplayDateTime.ToString("HH:mm");
+            int mode = (int)dayNight.Mode;
+            for (int i = 0; i < timeModeButtons.Length; i++)
+            {
+                SetButtonStyle(timeModeButtons[i], timeModeLabels[i], null, i == mode ? 5 : 2);
+            }
+            if (dayNight.Mode == DayNightController.TimeMode.Auto)
+                weatherModeDesc.text = "自动：跟随本机时间在黄昏与星夜之间过渡";
+            else if (dayNight.Mode == DayNightController.TimeMode.Bright)
+                weatherModeDesc.text = "黄昏：固定在傍晚 18:30 的晚霞时刻";
+            else
+                weatherModeDesc.text = "夜晚：固定在 22:30 的星夜时刻";
+        }
+
+        for (int i = 0; i < weatherDemoButtons.Length && i < WeatherCycle.Length; i++)
+        {
+            bool active = manual && rain != null && rain.Weather == WeatherCycle[i];
+            SetButtonStyle(weatherDemoButtons[i], weatherDemoLabels[i], null, active ? 5 : 2);
+        }
+        SetButtonStyle(weatherLiveButton, weatherLiveLabel, null, manual ? 2 : 5);
     }
 
     // ------------------------------------------------------------------
@@ -1646,7 +1991,7 @@ public class TVTerminal : MonoBehaviour
     private GameObject BuildMusicPage(Transform content)
     {
         RectTransform page = PageRoot(content, "MusicPage");
-        BuildPageHeading(page, "音乐", "内置八音盒与本地音乐文件；音乐不随仓库分发。");
+        BuildPageHeading(page, "音乐", "5 首内置程序化曲目与本地音乐文件；音乐不随仓库分发。");
 
         Label(page, "NowLabel", "正在播放", 12, CFaint, TextAnchor.MiddleLeft,
             new Vector2(2f, -84f), new Vector2(200f, 20f));
@@ -1688,13 +2033,28 @@ public class TVTerminal : MonoBehaviour
             new Color(0.2f, 0.16f, 0.12f, 0.14f), Color.white);
         ambientSlider.onValueChanged.AddListener(OnAmbientVolumeChanged);
 
+        Label(page, "PlayModeLabel", "播放模式", 12, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(2f, -470f), new Vector2(120f, 20f));
+        for (int i = 0; i < 4; i++)
+        {
+            int mode = i;
+            playModeButtons[i] = LightButton(page, "PlayMode" + i, AudioManager.PlayModeLabels[i], 0,
+                new Vector2(i * 86f, -494f), new Vector2(80f, 34f),
+                () => RadioSetPlayMode(mode), out playModeLabels[i], out _, 13, 2, 0f);
+        }
         Label(page, "MusicHint",
-            "音量控制 BGM 与提示音，环境音单独调节。\n把 mp3 / ogg / wav 放进本机 Music 文件夹后点刷新。",
-            12, CFaint, TextAnchor.UpperLeft, new Vector2(2f, -472f), new Vector2(370f, 60f));
+            "音量控制 BGM 与提示音，环境音单独调节。\n支持 mp3 / ogg / wav，放入本机 Music 文件夹后点“刷新”。",
+            11, CFaint, TextAnchor.UpperLeft, new Vector2(2f, -538f), new Vector2(390f, 44f));
 
         RectTransform listCard = Card(page, "PlaylistCard", new Vector2(420f, -78f), new Vector2(618f, 510f));
         Label(listCard, "ListTitle", "播放列表", 12, CFaint, TextAnchor.MiddleLeft,
-            new Vector2(18f, -14f), new Vector2(200f, 20f));
+            new Vector2(18f, -14f), new Vector2(80f, 20f));
+        musicPlaylistSummary = Label(listCard, "ListSummary", "", 11, CFaint, TextAnchor.MiddleLeft,
+            new Vector2(92f, -14f), new Vector2(320f, 20f));
+        LightButton(listCard, "PlaylistAll", "全选", 0, new Vector2(424f, -6f), new Vector2(72f, 30f),
+            () => RadioSetAllTracks(true), out _, out _, 11, 2, 0f);
+        LightButton(listCard, "PlaylistNone", "全不选", 0, new Vector2(504f, -6f), new Vector2(78f, 30f),
+            () => RadioSetAllTracks(false), out _, out _, 11, 2, 0f);
         Transform musicContent;
         CreateLightScroll(listCard, "MusicScroll", new Vector2(6f, -40f), new Vector2(606f, 464f),
             out musicContent);
@@ -1750,11 +2110,26 @@ public class TVTerminal : MonoBehaviour
 
         AudioManager.TrackInfo track = audioManager.CurrentTrack;
         musicNowPlaying.text = track != null ? track.displayName : "暂无曲目";
-        musicState.text = track == null
-            ? "点击刷新扫描本地音乐文件夹"
-            : (audioManager.IsPlaying ? "正在播放" : "已暂停") + " · " +
-              (audioManager.CurrentIndex + 1) + " / " + audioManager.Tracks.Count +
-              (track.builtIn ? " · 运行时生成" : " · 本地文件");
+        if (audioManager.Tracks.Count == 0)
+            musicState.text = "点击刷新扫描本地音乐文件夹";
+        else if (audioManager.EnabledTrackCount == 0)
+            musicState.text = "播放列表为空，请勾选要播放的曲目";
+        else if (track == null)
+            musicState.text = "点击播放开始收听";
+        else
+            musicState.text = (audioManager.IsPlaying ? "正在播放" : "已暂停") + " · " +
+                (audioManager.CurrentIndex + 1) + " / " + audioManager.Tracks.Count +
+                (track.builtIn ? " · 运行时生成" : " · 本地文件");
+        for (int i = 0; i < playModeButtons.Length; i++)
+        {
+            SetButtonStyle(playModeButtons[i], playModeLabels[i], null,
+                i == audioManager.CurrentPlayMode ? 5 : 2);
+        }
+        if (musicPlaylistSummary != null)
+        {
+            musicPlaylistSummary.text = "启用 " + audioManager.EnabledTrackCount + " / " +
+                audioManager.Tracks.Count + " · 点击曲目播放";
+        }
         if (musicPlayIcon != null)
             musicPlayIcon.text = char.ConvertFromUtf32(audioManager.IsPlaying ? GlyphPause : GlyphPlay);
         if (musicMuteLabel != null)
@@ -1782,6 +2157,45 @@ public class TVTerminal : MonoBehaviour
         RefreshMusicRows();
     }
 
+    private static string ShortenTrackName(string name, int maxChars)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length <= maxChars) return name;
+        return name.Substring(0, Mathf.Max(1, maxChars - 1)) + "…";
+    }
+
+    private Button MakeRowButton(Transform parent, string name, Vector2 pos, Vector2 size,
+                                 string label, int fontSize, Color labelColor, Color bgColor,
+                                 bool useGlyphFont, Action onClick)
+    {
+        Image image = TVUiKit.MakeImage(parent, name, pillSprite, Color.white,
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+            pos, size, true, true);
+        Button button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        ColorBlock colors = button.colors;
+        colors.normalColor = bgColor;
+        colors.highlightedColor = new Color(bgColor.r + 0.05f, bgColor.g + 0.05f, bgColor.b + 0.05f,
+            Mathf.Min(1f, bgColor.a + 0.08f));
+        colors.pressedColor = new Color(bgColor.r + 0.05f, bgColor.g + 0.05f, bgColor.b + 0.05f,
+            Mathf.Min(1f, bgColor.a + 0.14f));
+        colors.selectedColor = bgColor;
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.08f;
+        button.colors = colors;
+
+        Text text = TVUiKit.MakeText(image.transform, "Label", label, fontSize, labelColor,
+            TextAnchor.MiddleCenter, useGlyphFont ? glyphFont : chineseFont,
+            Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        text.rectTransform.offsetMin = Vector2.zero;
+        text.rectTransform.offsetMax = Vector2.zero;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        if (useGlyphFont) text.gameObject.AddComponent<IconGlyph>();
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+        if (AudioManager.Instance != null) AudioManager.Instance.RegisterButtonClick(button);
+        return button;
+    }
+
     private void RefreshMusicRows()
     {
         if (musicListContent == null || audioManager == null) return;
@@ -1799,39 +2213,92 @@ public class TVTerminal : MonoBehaviour
                 typeof(Button), typeof(LayoutElement));
             row.transform.SetParent(musicListContent, false);
             LayoutElement le = row.GetComponent<LayoutElement>();
-            le.preferredHeight = TVUiKit.ScaleValue(46f);
-            le.minHeight = TVUiKit.ScaleValue(46f);
+            le.preferredHeight = TVUiKit.ScaleValue(52f);
+            le.minHeight = TVUiKit.ScaleValue(52f);
 
             Image image = row.GetComponent<Image>();
             image.sprite = cardSprite;
             image.type = Image.Type.Sliced;
             bool isCurrent = i == audioManager.CurrentIndex;
-            image.color = isCurrent
-                ? new Color(1f, 1f, 1f, 0.001f)
+            Color rowTint = isCurrent
+                ? new Color(0.78f, 0.56f, 0.40f, 0.14f)
                 : new Color(1f, 1f, 1f, 0.001f);
+            image.color = rowTint;
             image.raycastTarget = true;
 
             Button button = row.GetComponent<Button>();
             button.targetGraphic = image;
             ColorBlock colors = button.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1f, 1f, 1f, 0.09f);
-            colors.pressedColor = new Color(1f, 1f, 1f, 0.15f);
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.08f);
+            colors.pressedColor = new Color(1f, 1f, 1f, 0.14f);
             colors.selectedColor = Color.white;
             button.colors = colors;
             button.onClick.AddListener(() => RadioPlayIndex(index));
             if (AudioManager.Instance != null) AudioManager.Instance.RegisterButtonClick(button);
 
-            TVUiKit.MakeIcon(row.transform, "Icon", isCurrent ? GlyphMusic : GlyphChevron, 15,
+            bool enabled = track.enabled;
+            Color nameColor = !enabled ? CFaint : (isCurrent ? CAccentDeep : CInk);
+            Color accentBg = enabled
+                ? new Color(0.78f, 0.56f, 0.40f, 0.22f)
+                : new Color(0.5f, 0.45f, 0.4f, 0.08f);
+            MakeRowButton(row.transform, "Toggle", new Vector2(6f, -10f), new Vector2(32f, 32f),
+                enabled ? char.ConvertFromUtf32(GlyphCheck) : char.ConvertFromUtf32(GlyphClose),
+                13, enabled ? CAccentDeep : CFaint, accentBg, true,
+                () => RadioToggleTrack(index));
+
+            TVUiKit.MakeIcon(row.transform, "Icon", isCurrent ? GlyphMusic : GlyphChevron, 14,
                 isCurrent ? CAccentDeep : CSub, glyphFont,
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(14f, 0f), new Vector2(20f, 0f));
-            Label(row.transform, "Name", track.displayName, 15, isCurrent ? CAccentDeep : CInk,
-                TextAnchor.MiddleLeft, new Vector2(42f, -11f), new Vector2(540f, 24f));
+                new Vector2(46f, 0f), new Vector2(18f, 0f));
+            Text nameLabel = Label(row.transform, "Name", ShortenTrackName(track.displayName, 22), 14,
+                nameColor, TextAnchor.MiddleLeft, new Vector2(72f, -13f), new Vector2(360f, 26f));
+            nameLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Label(row.transform, "Tag", track.builtIn ? "内置" : "本地", 10, CFaint,
+                TextAnchor.MiddleRight, new Vector2(430f, -17f), new Vector2(58f, 18f));
+
+            MakeRowButton(row.transform, "Up", new Vector2(496f, -10f), new Vector2(32f, 32f),
+                "↑", 14, i > 0 ? CSub : CFaint, new Color(1f, 1f, 1f, 0.04f), false,
+                () => RadioMoveTrack(index, -1));
+            MakeRowButton(row.transform, "Down", new Vector2(532f, -10f), new Vector2(32f, 32f),
+                "↓", 14, i < tracks.Count - 1 ? CSub : CFaint, new Color(1f, 1f, 1f, 0.04f), false,
+                () => RadioMoveTrack(index, 1));
 
             musicRows.Add(row);
             musicRowImages.Add(image);
         }
+    }
+
+    private void RadioSetPlayMode(int mode)
+    {
+        if (audioManager == null) audioManager = AudioManager.Instance;
+        if (audioManager != null) audioManager.SetPlayMode(mode);
+        RefreshMusic();
+    }
+
+    private void RadioToggleTrack(int index)
+    {
+        if (audioManager == null) audioManager = AudioManager.Instance;
+        if (audioManager != null) audioManager.ToggleTrackEnabled(index);
+        RefreshMusic();
+    }
+
+    private void RadioMoveTrack(int index, int delta)
+    {
+        if (audioManager == null) audioManager = AudioManager.Instance;
+        if (audioManager != null) audioManager.MoveTrack(index, delta);
+        RefreshMusic();
+    }
+
+    private void RadioSetAllTracks(bool enabled)
+    {
+        if (audioManager == null) audioManager = AudioManager.Instance;
+        if (audioManager != null) audioManager.SetAllTracksEnabled(enabled);
+        if (enabled && audioManager != null && !audioManager.IsPlaying)
+        {
+            audioManager.Play();
+        }
+        RefreshMusic();
     }
 
     private void RadioTogglePlay()
@@ -1858,7 +2325,15 @@ public class TVTerminal : MonoBehaviour
     private void RadioPlayIndex(int index)
     {
         if (audioManager == null) audioManager = AudioManager.Instance;
-        if (audioManager != null) audioManager.PlayIndex(index);
+        if (audioManager == null) return;
+        if (index < 0 || index >= audioManager.Tracks.Count) return;
+        if (!audioManager.Tracks[index].enabled)
+        {
+            ShowToast("该曲目未勾选，先勾选再加入播放");
+            RefreshMusic();
+            return;
+        }
+        audioManager.PlayIndex(index);
     }
 
     private void RadioToggleMute()
@@ -1979,12 +2454,12 @@ public class TVTerminal : MonoBehaviour
     private GameObject BuildAboutPage(Transform content)
     {
         RectTransform page = PageRoot(content, "AboutPage");
-        BuildPageHeading(page, "关于", "HAKONIWA · 云上的小小箱庭");
+        BuildPageHeading(page, "关于", "HAKONIWA 云上箱庭");
 
         Label(page, "IntroLabel", "项目简介", 12, CFaint, TextAnchor.MiddleLeft,
             new Vector2(2f, -92f), new Vector2(300f, 20f));
         Text intro = Label(page, "IntroText",
-            "HAKONIWA 是一座可以住进去的小小箱庭。\n" +
+            "HAKONIWA 云上箱庭是一间可以住进去的云上小屋。\n" +
             "木地板、暖灯、唱片机、窗边轻轻摇晃的玻璃风铃，和傍晚铺满云海的晚霞，都安放在同一片云上。\n" +
             "你可以在这里散步、坐下发呆、换自己的模型、听歌，或者按下 P 留下一张照片。",
             16, CInk, TextAnchor.UpperLeft, new Vector2(0f, -122f), new Vector2(960f, 96f));
@@ -1992,12 +2467,12 @@ public class TVTerminal : MonoBehaviour
 
         Hairline(page, new Vector2(0f, -242f), 980f);
 
-        Label(page, "FeatureLabel", "这座箱庭里", 12, CFaint, TextAnchor.MiddleLeft,
+        Label(page, "FeatureLabel", "在云上箱庭里", 12, CFaint, TextAnchor.MiddleLeft,
             new Vector2(2f, -262f), new Vector2(300f, 20f));
         Text features = Label(page, "FeatureText",
-            "光影与天气  ·  黄昏晚霞与星夜两阶段天空，支持晴 / 细雨 / 雪 / 多云 / 雾与真实天气时间联动\n" +
+            "光影与天气  ·  黄昏晚霞与星夜两阶段天空，支持城市切换、真实天气时间联动与晴 / 细雨 / 雪 / 多云 / 雾演示\n" +
             "生活与小动作  ·  电视面板、唱片机、落地灯、坐垫与桌上热茶小笼包；可替换本地模型与动作\n" +
-            "收藏与声音  ·  图库、截图快捷键、内置八音盒 BGM、本地音乐文件夹与实时环境声\n" +
+            "收藏与声音  ·  图库、截图快捷键、5 首内置程序化 BGM、本地音乐文件夹与实时环境声\n" +
             "画面与设备  ·  光效 / 阴影 / 粒子三档可调并自动保存；手机端支持横屏触控、虚拟摇杆与自适配面板",
             14, CSub, TextAnchor.UpperLeft, new Vector2(0f, -292f), new Vector2(980f, 96f));
         features.lineSpacing = 1.3f;
@@ -2013,6 +2488,9 @@ public class TVTerminal : MonoBehaviour
         LightButton(page, "BlogLink", "博客文章", GlyphChevron,
             new Vector2(206f, -452f), new Vector2(190f, 38f),
             () => Application.OpenURL(BlogUrl), out _, out _, 15, 1, 12f);
+        LightButton(page, "WorksLink", "作品页", GlyphChevron,
+            new Vector2(412f, -452f), new Vector2(190f, 38f),
+            () => Application.OpenURL(WorksUrl), out _, out _, 15, 1, 12f);
 
         Hairline(page, new Vector2(0f, -554f), 980f);
         Label(page, "Credits",
@@ -2084,7 +2562,7 @@ public class TVTerminal : MonoBehaviour
         scroll.content = gridRect;
         galleryGrid = gridRect;
 
-        galleryEmptyText = Label(page, "EmptyText", "还没有照片\n点右上角“拍一张”，把此刻的箱庭留下来。",
+        galleryEmptyText = Label(page, "EmptyText", "还没有照片\n点右上角“拍一张”，把此刻的云上箱庭留下来。",
             15, CFaint, TextAnchor.MiddleCenter, new Vector2(0f, -250f), new Vector2(1038f, 70f));
 
         galleryStatusText = Label(page, "Status", "", 12, CFaint, TextAnchor.MiddleLeft,
@@ -2182,7 +2660,7 @@ public class TVTerminal : MonoBehaviour
         }
 
         galleryCountText.text = galleryPhotos.Count == 0
-            ? "把箱庭里的此刻，留在本机。"
+            ? "把云上箱庭的此刻，留在本机。"
             : "共 " + galleryPhotos.Count + " 张 · 保存在本机 Photos 文件夹";
         bool empty = galleryPhotos.Count == 0;
         if (galleryEmptyText != null) galleryEmptyText.gameObject.SetActive(empty);
@@ -2609,7 +3087,7 @@ public class TVTerminal : MonoBehaviour
         int temp;
         GetWeatherSnapshot(out kind, out temp);
         screenWeather.text = WeatherToken(kind) + "  " + temp + "°C";
-        screenUser.text = GreetingForHour(now.Hour) + " · 欢迎回到箱庭";
+        screenUser.text = GreetingForHour(now.Hour) + " · 欢迎回到云上箱庭";
         AudioManager audio = audioManager != null ? audioManager : AudioManager.Instance;
         if (audio != null && audio.CurrentTrack != null)
             screenNowPlaying.text = (audio.IsPlaying ? "♪  " : "暂停 · ") + audio.CurrentTrack.displayName;
